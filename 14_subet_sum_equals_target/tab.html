@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subset Sum Equals K — Bottom-Up DP Visualization</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for clean code & table viewing */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.8);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 1);
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.9), 0 0 18px rgba(251, 191, 36, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 3px rgba(251, 191, 36, 1), 0 0 24px rgba(251, 191, 36, 0.55);
+      }
+    }
+
+    .cell-active {
+      animation: pulseBorder 1.8s infinite ease-in-out;
+      z-index: 20;
+    }
+
+    .cell-transition {
+      transition: background-color 0.35s ease, border-color 0.35s ease, transform 0.25s ease, color 0.3s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Top Header & Input / Playback Controls -->
+  <header class="border-b border-slate-800/90 bg-slate-900/85 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-col gap-3">
+      <!-- Title & Input Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400 font-mono font-bold text-sm">
+            DP
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-100">
+              Subset Sum Equals K <span class="text-xs font-mono font-normal text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full ml-1.5">Tabulation</span>
+            </h1>
+            <p class="text-xs text-slate-400 hidden sm:block">
+              Deterministic execution trace visualizing <code class="text-slate-300">notTake</code> &amp; <code class="text-slate-300">take</code> state transitions
+            </p>
+          </div>
+        </div>
+
+        <!-- Custom Input Form -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-1.5">
+          <label class="flex items-center gap-1.5 text-xs text-slate-300">
+            <span class="font-mono text-slate-400">arr:</span>
+            <input
+              id="arrInput"
+              type="text"
+              value="2, 3, 1, 1"
+              placeholder="e.g. 2, 3, 1, 1"
+              class="w-32 sm:w-40 bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none rounded-lg px-2.5 py-1 font-mono text-xs text-slate-100"
+              title="Comma-separated positive integers (max 6 items)"
+            />
+          </label>
+          <label class="flex items-center gap-1.5 text-xs text-slate-300">
+            <span class="font-mono text-slate-400">k:</span>
+            <input
+              id="kInput"
+              type="number"
+              min="1"
+              max="10"
+              value="4"
+              class="w-14 bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none rounded-lg px-2 py-1 font-mono text-xs text-slate-100"
+              title="Target sum k (1 to 10)"
+            />
+          </label>
+          <button
+            id="applyBtn"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-semibold text-xs transition cursor-pointer shadow-sm"
+          >
+            Apply / Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Validation Banner -->
+      <div id="errorBanner" class="hidden text-xs text-rose-300 bg-rose-950/70 border border-rose-500/40 rounded-lg px-3 py-1.5"></div>
+
+      <!-- Playback Controls Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800/70">
+        <div class="flex items-center gap-2">
+          <button
+            id="resetBtn"
+            class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition cursor-pointer"
+            title="Jump to Step 0"
+          >
+            ⏮ Start
+          </button>
+          <button
+            id="prevBtn"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 border border-slate-700 text-xs font-medium transition cursor-pointer"
+          >
+            ◀ Step Back
+          </button>
+          <button
+            id="playBtn"
+            class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer shadow-sm min-w-[96px]"
+          >
+            ▶ Play
+          </button>
+          <button
+            id="nextBtn"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 border border-slate-700 text-xs font-medium transition cursor-pointer"
+          >
+            Step Forward ▶
+          </button>
+        </div>
+
+        <!-- Progress & Speed Slider -->
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400">Speed:</span>
+            <span class="font-mono text-[11px] text-slate-400">Slow</span>
+            <input
+              id="speedSlider"
+              type="range"
+              min="400"
+              max="2500"
+              step="100"
+              value="1100"
+              class="w-24 sm:w-28 accent-amber-400 cursor-pointer"
+            />
+            <span class="font-mono text-[11px] text-slate-400">Fast</span>
+            <span id="speedLabel" class="font-mono text-xs text-amber-300 bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700 min-w-[54px] text-center">
+              1.8s
+            </span>
+          </div>
+
+          <div class="text-xs font-mono bg-slate-950 border border-slate-800 px-3 py-1 rounded-lg text-slate-300">
+            Step <span id="stepCurrent" class="text-amber-400 font-bold">0</span> / <span id="stepTotal">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Two-Column Split -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT PANEL: C++ Solution Code with Line Highlighting -->
+    <section class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+      <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+          <span class="ml-1.5 text-xs font-mono font-semibold text-slate-300">solution.cpp</span>
+        </div>
+        <span id="activeLineBadge" class="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md">
+          Line 1
+        </span>
+      </div>
+
+      <div id="codeContainer" class="p-2 sm:p-3 font-mono text-xs sm:text-[13px] leading-6 overflow-x-auto select-text">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Legend for Visual Dependency Colors -->
+      <div class="px-4 py-3 bg-slate-950/60 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded border-2 border-amber-400 bg-amber-500/20 inline-block"></span>
+          <span class="text-slate-300">Current <code class="text-amber-300">dp[idx][target]</code></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded border-2 border-dashed border-cyan-400 bg-cyan-500/20 inline-block"></span>
+          <span class="text-slate-300"><code class="text-cyan-300">notTake</code> (row above)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded border-2 border-dashed border-fuchsia-400 bg-fuchsia-500/20 inline-block"></span>
+          <span class="text-slate-300"><code class="text-fuchsia-300">take</code> (row above, left)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded bg-emerald-500/25 border border-emerald-500/50 inline-block"></span>
+          <span class="text-slate-300"><code class="text-emerald-300">T</code> = Reachable / <code class="text-slate-400">F</code> = No</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Array Strip, Live Variables, 2D DP Grid + SVG Arrows, Explanation -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Input Array Strip -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Input Array <code class="text-slate-200 lowercase">arr[]</code></span>
+          <span id="arrayMeta" class="text-xs font-mono text-slate-400">n = 4, target k = 4</span>
+        </div>
+        <div id="arrayStrip" class="flex flex-wrap items-center gap-2.5 pt-2">
+          <!-- Array cards rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Live Variable Watch Cards -->
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] font-mono text-slate-400">idx</div>
+          <div id="varIdx" class="text-base font-mono font-bold text-slate-100 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] font-mono text-slate-400">target</div>
+          <div id="varTarget" class="text-base font-mono font-bold text-slate-100 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] font-mono text-slate-400">arr[idx]</div>
+          <div id="varArrIdx" class="text-base font-mono font-bold text-amber-300 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] font-mono text-cyan-300">notTake</div>
+          <div id="varNotTake" class="text-base font-mono font-bold text-slate-400 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-900/90 border border-fuchsia-500/30 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] font-mono text-fuchsia-300">take</div>
+          <div id="varTake" class="text-base font-mono font-bold text-slate-400 mt-0.5">—</div>
+        </div>
+        <div class="bg-slate-900/90 border border-amber-500/40 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] font-mono text-amber-300">dp[idx][target]</div>
+          <div id="varResult" class="text-base font-mono font-bold text-slate-400 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- 2D DP Grid Container with SVG Dependency Arrow Overlay -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl relative">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              DP State Table <code class="text-slate-200 lowercase">dp[n][k + 1]</code>
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+              Rows = prefix <code class="text-slate-300">0..idx</code> | Columns = achievable sum <code class="text-slate-300">0..k</code>
+            </p>
+          </div>
+          <div id="phaseBadge" class="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+            Initialization
+          </div>
+        </div>
+
+        <!-- Relative wrapper for scrollable table + SVG arrow overlay -->
+        <div id="gridWrapper" class="relative overflow-x-auto pb-2">
+          <svg
+            id="arrowOverlay"
+            class="absolute inset-0 pointer-events-none z-20"
+            style="width: 100%; height: 100%;"
+          >
+            <defs>
+              <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
+                <polygon points="0 0, 7 3.5, 0 7" fill="#22d3ee" />
+              </marker>
+              <marker id="arrowFuchsia" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
+                <polygon points="0 0, 7 3.5, 0 7" fill="#e879f9" />
+              </marker>
+            </defs>
+          </svg>
+
+          <table id="dpTable" class="border-separate border-spacing-1.5 mx-auto">
+            <!-- Rendered dynamically -->
+          </table>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Intuition & Explanation Card -->
+      <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <h3 id="stepTitle" class="text-sm font-bold text-amber-300">
+            Ready to Start
+          </h3>
+        </div>
+        <p id="stepExplanation" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+          Press <strong class="text-emerald-400">Play</strong> to watch the execution slowly step by step, or use <strong class="text-slate-100">Step Forward ▶</strong> to inspect each decision at your own pace.
+        </p>
+        <div id="formulaBox" class="hidden mt-3 px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800 font-mono text-xs text-slate-300">
+          <!-- Dynamic formula breakdown -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // Exact 18-line C++ function provided by the user
+    const CPP_LINES = [
+      "bool subsetSumEqualsKTab(int n, int k, vector<int>& arr){",
+      "    vector<vector<bool>> dp(n, vector<bool>(k+1,0));",
+      "    for(int i = 0; i < n; i++) dp[i][0] = true;",
+      "    if (arr[0] <= k) {",
+      "        dp[0][arr[0]] = true;",
+      "    }",
+      "    for(int idx = 1; idx < n; idx++) {",
+      "        for(int target = 1; target <= k; target++) {",
+      "            bool notTake = dp[idx-1][target];",
+      "            bool take = false;",
+      "            if(arr[idx] <= target) {",
+      "                take = dp[idx-1][target-arr[idx]];",
+      "            }",
+      "            dp[idx][target] = take || notTake;",
+      "        }",
+      "    }",
+      "    return dp[n-1][k];",
+      "}"
+    ];
+
+    // Application state
+    let currentArr = [2, 3, 1, 1];
+    let currentK = 4;
+    let traceSteps = [];
+    let currentStepIndex = 0;
+    let isPlaying = false;
+    let playTimer = null;
+    // Default slow interval: 1800ms per step
+    let stepDelayMs = 1800;
+
+    // DOM References
+    const codeContainer = document.getElementById("codeContainer");
+    const activeLineBadge = document.getElementById("activeLineBadge");
+    const arrInput = document.getElementById("arrInput");
+    const kInput = document.getElementById("kInput");
+    const applyBtn = document.getElementById("applyBtn");
+    const errorBanner = document.getElementById("errorBanner");
+
+    const resetBtn = document.getElementById("resetBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const playBtn = document.getElementById("playBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedLabel = document.getElementById("speedLabel");
+    const stepCurrent = document.getElementById("stepCurrent");
+    const stepTotal = document.getElementById("stepTotal");
+
+    const arrayStrip = document.getElementById("arrayStrip");
+    const arrayMeta = document.getElementById("arrayMeta");
+    const varIdx = document.getElementById("varIdx");
+    const varTarget = document.getElementById("varTarget");
+    const varArrIdx = document.getElementById("varArrIdx");
+    const varNotTake = document.getElementById("varNotTake");
+    const varTake = document.getElementById("varTake");
+    const varResult = document.getElementById("varResult");
+
+    const phaseBadge = document.getElementById("phaseBadge");
+    const gridWrapper = document.getElementById("gridWrapper");
+    const arrowOverlay = document.getElementById("arrowOverlay");
+    const dpTable = document.getElementById("dpTable");
+    const stepTitle = document.getElementById("stepTitle");
+    const stepExplanation = document.getElementById("stepExplanation");
+    const formulaBox = document.getElementById("formulaBox");
+
+    // Simple syntax highlighter for C++ lines
+    function highlightCppSyntax(line) {
+      const escaped = line
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      return escaped
+        .replace(/\b(bool|int|vector|for|if|return|true|false)\b/g, '<span class="text-sky-400 font-medium">$1</span>')
+        .replace(/\b(subsetSumEqualsKTab)\b/g, '<span class="text-amber-300 font-semibold">$1</span>')
+        .replace(/\b(notTake)\b/g, '<span class="text-cyan-300 font-medium">$1</span>')
+        .replace(/\b(take)\b/g, '<span class="text-fuchsia-300 font-medium">$1</span>');
+    }
+
+    // Render static C++ code rows once
+    function renderCodeLines() {
+      codeContainer.innerHTML = CPP_LINES.map((line, i) => {
+        const lineNum = i + 1;
+        return `
+          <div id="code-line-${lineNum}" class="flex items-start px-2.5 py-0.5 rounded-lg border-l-2 border-transparent transition-colors duration-200">
+            <span class="w-7 shrink-0 text-right pr-3 text-slate-500 select-none">${lineNum}</span>
+            <pre class="whitespace-pre text-slate-200">${highlightCppSyntax(line)}</pre>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Clone 2D grid snapshot
+    function cloneGrid(grid) {
+      return grid.map(row => [...row]);
+    }
+
+    /**
+     * Deterministic Execution Trace Generator
+     * Mirrors the exact C++ function line-by-line, emitting unhurried sub-steps
+     * so every decision (`notTake`, `take`, `take || notTake`) is crystal clear.
+     */
+    function generateTrace(arr, k) {
+      const n = arr.length;
+      const steps = [];
+
+      // dp initialized to 0 (false)
+      let dp = Array.from({ length: n }, () => Array(k + 1).fill(false));
+
+      // Step 0: Initial allocation (Line 2)
+      steps.push({
+        line: 2,
+        phase: "Initialization",
+        title: "Step 0: Initialize DP Table with false (0)",
+        explanation: `We create a 2D boolean table <code>dp[${n}][${k + 1}]</code> initialized to <code>false</code> (0). Each cell <code>dp[idx][target]</code> answers: <em>"Can we form sum <code>target</code> using a subset of elements from index <code>0</code> up to <code>idx</code>?"</em>`,
+        formula: null,
+        dp: cloneGrid(dp),
+        idx: null,
+        target: null,
+        notTake: null,
+        take: null,
+        result: null,
+        activeCell: null,
+        notTakeCell: null,
+        takeCell: null,
+        highlightedCells: []
+      });
+
+      // Base Case 1: Target = 0 is always achievable with empty subset (Line 3)
+      const colZeroCells = [];
+      for (let i = 0; i < n; i++) {
+        dp[i][0] = true;
+        colZeroCells.push([i, 0]);
+      }
+      steps.push({
+        line: 3,
+        phase: "Base Case 1",
+        title: "Base Case 1: Target Sum 0 is Always True",
+        explanation: `For every row <code>i = 0..${n - 1}</code>, <code>dp[i][0] = true</code>. Why? Because a target sum of <code>0</code> can always be formed by picking the empty subset <code>{}</code> (taking nothing).`,
+        formula: `dp[i][0] = true   for all 0 ≤ i < ${n}`,
+        dp: cloneGrid(dp),
+        idx: null,
+        target: 0,
+        notTake: null,
+        take: null,
+        result: true,
+        activeCell: null,
+        notTakeCell: null,
+        takeCell: null,
+        highlightedCells: colZeroCells
+      });
+
+      // Base Case 2: First element arr[0] (Lines 4-6)
+      if (arr[0] <= k) {
+        dp[0][arr[0]] = true;
+        steps.push({
+          line: 5,
+          phase: "Base Case 2",
+          title: `Base Case 2: First Element arr[0] = ${arr[0]} ≤ ${k}`,
+          explanation: `Looking only at index <code>0</code> (<code>arr[0] = ${arr[0]}</code>), the only non-zero sum we can form is <code>${arr[0]}</code> itself. Since <code>${arr[0]} ≤ ${k}</code>, we set <code>dp[0][${arr[0]}] = true</code>. All other columns in row 0 stay <code>false</code>.`,
+          formula: `arr[0] (${arr[0]}) ≤ k (${k})  ⇒  dp[0][${arr[0]}] = true`,
+          dp: cloneGrid(dp),
+          idx: 0,
+          target: arr[0],
+          notTake: null,
+          take: null,
+          result: true,
+          activeCell: [0, arr[0]],
+          notTakeCell: null,
+          takeCell: null,
+          highlightedCells: [[0, arr[0]]]
+        });
+      } else {
+        steps.push({
+          line: 4,
+          phase: "Base Case 2",
+          title: `Base Case 2: arr[0] = ${arr[0]} > k (${k})`,
+          explanation: `Since <code>arr[0] = ${arr[0]}</code> is strictly greater than <code>k = ${k}</code>, it cannot fit into any target column <code>1..${k}</code>. Row 0 keeps only <code>dp[0][0] = true</code>.`,
+          formula: `arr[0] (${arr[0]}) > k (${k})  ⇒  skip dp[0][arr[0]]`,
+          dp: cloneGrid(dp),
+          idx: 0,
+          target: null,
+          notTake: null,
+          take: null,
+          result: null,
+          activeCell: null,
+          notTakeCell: null,
+          takeCell: null,
+          highlightedCells: []
+        });
+      }
+
+      // Main nested loops (Lines 7-16)
+      for (let idx = 1; idx < n; idx++) {
+        for (let target = 1; target <= k; target++) {
+          const val = arr[idx];
+
+          // Sub-step A: Evaluate notTake = dp[idx-1][target] (Line 9)
+          const notTakeVal = dp[idx - 1][target];
+          steps.push({
+            line: 9,
+            phase: `Row idx=${idx}, Col target=${target}`,
+            title: `(1/3) Evaluate notTake for dp[${idx}][${target}]`,
+            explanation: `We want to make sum <code>${target}</code> using elements up to index <code>${idx}</code> (<code>arr[${idx}] = ${val}</code>). First, what if we <strong>do NOT take</strong> <code>arr[${idx}]</code>? Then we must already be able to form <code>${target}</code> using indices <code>0..${idx - 1}</code>, which is stored directly above in <code>dp[${idx - 1}][${target}] = ${notTakeVal}</code>.`,
+            formula: `notTake = dp[${idx - 1}][${target}] = ${notTakeVal}`,
+            dp: cloneGrid(dp),
+            idx,
+            target,
+            notTake: notTakeVal,
+            take: null,
+            result: null,
+            activeCell: [idx, target],
+            notTakeCell: [idx - 1, target],
+            takeCell: null,
+            highlightedCells: []
+          });
+
+          // Sub-step B: Evaluate take (Lines 10-13)
+          let takeVal = false;
+          if (val <= target) {
+            const rem = target - val;
+            takeVal = dp[idx - 1][rem];
+            steps.push({
+              line: 12,
+              phase: `Row idx=${idx}, Col target=${target}`,
+              title: `(2/3) Evaluate take for dp[${idx}][${target}]`,
+              explanation: `Next, can we <strong>TAKE</strong> <code>arr[${idx}] = ${val}</code>? Since <code>${val} ≤ ${target}</code>, taking it contributes <code>${val}</code> toward <code>${target}</code>, leaving a remaining sum of <code>${target} - ${val} = ${rem}</code>. We check one row up and <code>${val}</code> columns left: <code>dp[${idx - 1}][${rem}] = ${takeVal}</code>.`,
+              formula: `arr[${idx}] (${val}) ≤ ${target}  ⇒  take = dp[${idx - 1}][${target} - ${val}] = dp[${idx - 1}][${rem}] = ${takeVal}`,
+              dp: cloneGrid(dp),
+              idx,
+              target,
+              notTake: notTakeVal,
+              take: takeVal,
+              result: null,
+              activeCell: [idx, target],
+              notTakeCell: [idx - 1, target],
+              takeCell: [idx - 1, rem],
+              highlightedCells: []
+            });
+          } else {
+            steps.push({
+              line: 11,
+              phase: `Row idx=${idx}, Col target=${target}`,
+              title: `(2/3) Cannot take arr[${idx}] = ${val} (> ${target})`,
+              explanation: `Can we <strong>TAKE</strong> <code>arr[${idx}] = ${val}</code>? No! Because <code>${val} > ${target}</code>, including <code>arr[${idx}]</code> would exceed our target sum <code>${target}</code>. So <code>take</code> remains <code>false</code>.`,
+              formula: `arr[${idx}] (${val}) > target (${target})  ⇒  take = false`,
+              dp: cloneGrid(dp),
+              idx,
+              target,
+              notTake: notTakeVal,
+              take: false,
+              result: null,
+              activeCell: [idx, target],
+              notTakeCell: [idx - 1, target],
+              takeCell: null,
+              highlightedCells: []
+            });
+          }
+
+          // Sub-step C: Combine take || notTake and write dp[idx][target] (Line 14)
+          const combined = takeVal || notTakeVal;
+          dp[idx][target] = combined;
+          steps.push({
+            line: 14,
+            phase: `Row idx=${idx}, Col target=${target}`,
+            title: `(3/3) Write dp[${idx}][${target}] = ${combined ? "true (T)" : "false (F)"}`,
+            explanation: combined
+              ? `Since at least one choice succeeded (<code>take = ${takeVal}</code>, <code>notTake = ${notTakeVal}</code>), we can form sum <code>${target}</code> using elements <code>0..${idx}</code>! We write <code>true</code> into <code>dp[${idx}][${target}]</code>.`
+              : `Both choices failed (<code>take = false</code> and <code>notTake = false</code>). There is no subset of elements <code>0..${idx}</code> that sums to <code>${target}</code>, so we write <code>false</code> into <code>dp[${idx}][${target}]</code>.`,
+            formula: `dp[${idx}][${target}] = take (${takeVal}) || notTake (${notTakeVal}) = ${combined}`,
+            dp: cloneGrid(dp),
+            idx,
+            target,
+            notTake: notTakeVal,
+            take: takeVal,
+            result: combined,
+            activeCell: [idx, target],
+            notTakeCell: [idx - 1, target],
+            takeCell: val <= target ? [idx - 1, target - val] : null,
+            highlightedCells: []
+          });
+        }
+      }
+
+      // Final Return Step (Line 17)
+      const finalAns = dp[n - 1][k];
+      steps.push({
+        line: 17,
+        phase: "Completed",
+        title: `Final Result: return dp[${n - 1}][${k}] = ${finalAns ? "true" : "false"}`,
+        explanation: finalAns
+          ? `All states are computed! The bottom-right cell <code>dp[${n - 1}][${k}]</code> is <strong>true</strong>, meaning there IS a subset of <code>[${arr.join(", ")}]</code> that sums to <code>${k}</code>.`
+          : `All states are computed! The bottom-right cell <code>dp[${n - 1}][${k}]</code> is <strong>false</strong>, meaning NO subset of <code>[${arr.join(", ")}]</code> sums to <code>${k}</code>.`,
+        formula: `return dp[${n - 1}][${k}]  ⇒  ${finalAns}`,
+        dp: cloneGrid(dp),
+        idx: n - 1,
+        target: k,
+        notTake: null,
+        take: null,
+        result: finalAns,
+        activeCell: [n - 1, k],
+        notTakeCell: null,
+        takeCell: null,
+        highlightedCells: [[n - 1, k]]
+      });
+
+      return steps;
+    }
+
+    // Format boolean watch values cleanly
+    function formatBoolWatch(val, el) {
+      if (val === null || val === undefined) {
+        el.textContent = "—";
+        el.className = "text-base font-mono font-bold text-slate-500 mt-0.5";
+      } else if (val === true) {
+        el.textContent = "true";
+        el.className = "text-base font-mono font-bold text-emerald-400 mt-0.5";
+      } else {
+        el.textContent = "false";
+        el.className = "text-base font-mono font-bold text-rose-400 mt-0.5";
+      }
+    }
+
+    // Render the Array Strip with active idx pointer
+    function renderArrayStrip(step) {
+      arrayMeta.textContent = `n = ${currentArr.length}, target k = ${currentK}`;
+      arrayStrip.innerHTML = currentArr.map((num, i) => {
+        const isCurrent = step.idx === i;
+        const isConsidered = step.idx !== null && i <= step.idx;
+        return `
+          <div class="relative flex flex-col items-center">
+            ${isCurrent ? `<span class="absolute -top-3.5 px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 font-mono font-bold text-[10px] shadow">idx=${i}</span>` : ""}
+            <div class="w-12 h-12 rounded-xl border flex flex-col items-center justify-center font-mono transition-all ${
+              isCurrent
+                ? "bg-amber-500/20 border-amber-400 text-amber-200 scale-105 shadow-md"
+                : isConsidered
+                ? "bg-slate-800/90 border-slate-600 text-slate-100"
+                : "bg-slate-950/80 border-slate-800 text-slate-500"
+            }">
+              <span class="text-sm font-bold">${num}</span>
+              <span class="text-[10px] text-slate-400">[${i}]</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Render the 2D DP Grid Table
+    function renderDpTable(step) {
+      const n = currentArr.length;
+      const k = currentK;
+
+      // Column header row: target = 0..k
+      let html = `<thead><tr>`;
+      html += `<th class="px-2.5 py-1.5 text-left font-mono text-[11px] text-slate-400 bg-slate-950/70 rounded-lg border border-slate-800">idx \\ target</th>`;
+      for (let t = 0; t <= k; t++) {
+        const isActiveCol = step.target === t;
+        html += `
+          <th class="w-12 sm:w-14 py-1.5 text-center font-mono text-xs rounded-lg border transition-colors ${
+            isActiveCol
+              ? "bg-amber-500/20 border-amber-400/60 text-amber-300 font-bold"
+              : "bg-slate-950/70 border-slate-800 text-slate-300"
+          }">
+            ${t}
+          </th>
+        `;
+      }
+      html += `</tr></thead><tbody>`;
+
+      for (let r = 0; r < n; r++) {
+        const isActiveRow = step.idx === r;
+        html += `<tr>`;
+        // Row header
+        html += `
+          <th class="px-2.5 py-1.5 text-left font-mono text-xs rounded-lg border whitespace-nowrap transition-colors ${
+            isActiveRow
+              ? "bg-amber-500/15 border-amber-400/50 text-amber-200"
+              : "bg-slate-950/70 border-slate-800 text-slate-300"
+          }">
+            <span class="text-slate-400">i=${r}</span> <span class="text-slate-200 font-semibold">(val=${currentArr[r]})</span>
+          </th>
+        `;
+
+        for (let c = 0; c <= k; c++) {
+          const val = step.dp[r][c];
+          const isActive = step.activeCell && step.activeCell[0] === r && step.activeCell[1] === c;
+          const isNotTake = step.notTakeCell && step.notTakeCell[0] === r && step.notTakeCell[1] === c;
+          const isTake = step.takeCell && step.takeCell[0] === r && step.takeCell[1] === c;
+          const isBatchHighlight = step.highlightedCells.some(([hr, hc]) => hr === r && hc === c);
+
+          // Determine cell styling
+          let cellClasses = "relative w-12 sm:w-14 h-11 sm:h-12 rounded-xl font-mono text-xs sm:text-sm font-bold text-center align-middle cell-transition border ";
+
+          if (val) {
+            cellClasses += "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 ";
+          } else {
+            cellClasses += "bg-slate-950/90 text-slate-500 border-slate-800/90 ";
+          }
+
+          if (isActive) {
+            cellClasses += "cell-active border-amber-400 bg-amber-500/20 text-amber-200 ";
+          } else if (isNotTake && isTake) {
+            // Rare case if arr[idx] == 0, though inputs are positive
+            cellClasses += "border-2 border-dashed border-cyan-400 ring-2 ring-fuchsia-400/60 ";
+          } else if (isNotTake) {
+            cellClasses += "border-2 border-dashed border-cyan-400 bg-cyan-500/15 ";
+          } else if (isTake) {
+            cellClasses += "border-2 border-dashed border-fuchsia-400 bg-fuchsia-500/15 ";
+          } else if (isBatchHighlight) {
+            cellClasses += "ring-2 ring-emerald-400/70 ";
+          }
+
+          // Optional small corner tags for notTake and take
+          let badgeHtml = "";
+          if (isNotTake) {
+            badgeHtml += `<span class="absolute -top-2 left-1/2 -translate-x-1/2 px-1 rounded bg-cyan-500 text-slate-950 text-[9px] font-bold leading-tight shadow">notTake</span>`;
+          }
+          if (isTake) {
+            badgeHtml += `<span class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-1 rounded bg-fuchsia-500 text-slate-950 text-[9px] font-bold leading-tight shadow">take</span>`;
+          }
+
+          html += `
+            <td id="dp-cell-${r}-${c}" class="${cellClasses}">
+              ${badgeHtml}
+              <span>${val ? "T" : "F"}</span>
+            </td>
+          `;
+        }
+        html += `</tr>`;
+      }
+
+      html += `</tbody>`;
+      dpTable.innerHTML = html;
+    }
+
+    // Draw dynamic SVG arrows connecting notTake & take source cells to active cell
+    function drawDependencyArrows(step) {
+      // Clear previous paths/lines while keeping <defs>
+      const existingShapes = arrowOverlay.querySelectorAll("path, line");
+      existingShapes.forEach(el => el.remove());
+
+      if (!step.activeCell) return;
+
+      const wrapperRect = gridWrapper.getBoundingClientRect();
+      // Match SVG dimensions to scrollable content size
+      arrowOverlay.style.width = `${gridWrapper.scrollWidth}px`;
+      arrowOverlay.style.height = `${gridWrapper.scrollHeight}px`;
+
+      const targetEl = document.getElementById(`dp-cell-${step.activeCell[0]}-${step.activeCell[1]}`);
+      if (!targetEl) return;
+
+      const targetRect = targetEl.getBoundingClientRect();
+      const endX = targetRect.left - wrapperRect.left + gridWrapper.scrollLeft + targetRect.width / 2;
+      const endY = targetRect.top - wrapperRect.top + gridWrapper.scrollTop + 6;
+
+      // 1. Draw vertical cyan arrow for notTake (directly above)
+      if (step.notTakeCell) {
+        const srcEl = document.getElementById(`dp-cell-${step.notTakeCell[0]}-${step.notTakeCell[1]}`);
+        if (srcEl) {
+          const srcRect = srcEl.getBoundingClientRect();
+          const startX = srcRect.left - wrapperRect.left + gridWrapper.scrollLeft + srcRect.width / 2;
+          const startY = srcRect.bottom - wrapperRect.top + gridWrapper.scrollTop - 4;
+
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", startX);
+          line.setAttribute("y1", startY);
+          line.setAttribute("x2", endX);
+          line.setAttribute("y2", endY);
+          line.setAttribute("stroke", "#22d3ee");
+          line.setAttribute("stroke-width", "2.2");
+          line.setAttribute("stroke-dasharray", "4 2");
+          line.setAttribute("marker-end", "url(#arrowCyan)");
+          arrowOverlay.appendChild(line);
+        }
+      }
+
+      // 2. Draw curved fuchsia arrow for take (row above, shifted left by arr[idx])
+      if (step.takeCell) {
+        const srcEl = document.getElementById(`dp-cell-${step.takeCell[0]}-${step.takeCell[1]}`);
+        if (srcEl) {
+          const srcRect = srcEl.getBoundingClientRect();
+          const startX = srcRect.left - wrapperRect.left + gridWrapper.scrollLeft + srcRect.width * 0.72;
+          const startY = srcRect.bottom - wrapperRect.top + gridWrapper.scrollTop - 4;
+          const destX = targetRect.left - wrapperRect.left + gridWrapper.scrollLeft + targetRect.width * 0.28;
+          const destY = targetRect.top - wrapperRect.top + gridWrapper.scrollTop + 6;
+
+          const ctrlX = (startX + destX) / 2;
+          const ctrlY = Math.max(startY, destY) + 10;
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${destX} ${destY}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", "#e879f9");
+          path.setAttribute("stroke-width", "2.2");
+          path.setAttribute("marker-end", "url(#arrowFuchsia)");
+          arrowOverlay.appendChild(path);
+        }
+      }
+    }
+
+    // Render full UI state for currentStepIndex
+    function renderCurrentStep() {
+      const step = traceSteps[currentStepIndex];
+      if (!step) return;
+
+      // 1. Highlight active C++ line
+      CPP_LINES.forEach((_, i) => {
+        const lineNum = i + 1;
+        const el = document.getElementById(`code-line-${lineNum}`);
+        if (lineNum === step.line) {
+          el.classList.add("bg-amber-500/15", "border-amber-400");
+          el.classList.remove("border-transparent");
+        } else {
+          el.classList.remove("bg-amber-500/15", "border-amber-400");
+          el.classList.add("border-transparent");
+        }
+      });
+      activeLineBadge.textContent = `Line ${step.line}`;
+
+      // 2. Update step counters & button states
+      stepCurrent.textContent = currentStepIndex;
+      stepTotal.textContent = traceSteps.length - 1;
+      prevBtn.disabled = currentStepIndex === 0;
+      nextBtn.disabled = currentStepIndex === traceSteps.length - 1;
+
+      // 3. Render Array Strip
+      renderArrayStrip(step);
+
+      // 4. Update Live Variable Watches
+      varIdx.textContent = step.idx !== null ? step.idx : "—";
+      varTarget.textContent = step.target !== null ? step.target : "—";
+      varArrIdx.textContent = step.idx !== null ? currentArr[step.idx] : "—";
+      formatBoolWatch(step.notTake, varNotTake);
+      formatBoolWatch(step.take, varTake);
+      formatBoolWatch(step.result, varResult);
+
+      // 5. Render DP Table & SVG Dependency Arrows
+      phaseBadge.textContent = step.phase;
+      renderDpTable(step);
+      requestAnimationFrame(() => drawDependencyArrows(step));
+
+      // 6. Update Intuition & Formula Explanation
+      stepTitle.textContent = step.title;
+      stepExplanation.innerHTML = step.explanation;
+      if (step.formula) {
+        formulaBox.textContent = step.formula;
+        formulaBox.classList.remove("hidden");
+      } else {
+        formulaBox.classList.add("hidden");
+      }
+    }
+
+    // Playback Controls
+    function stopPlayback() {
+      isPlaying = false;
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      playBtn.textContent = "▶ Play";
+      playBtn.classList.remove("bg-amber-400", "hover:bg-amber-300");
+      playBtn.classList.add("bg-emerald-500", "hover:bg-emerald-400");
+    }
+
+    function startPlayback() {
+      if (currentStepIndex >= traceSteps.length - 1) {
+        currentStepIndex = 0;
+        renderCurrentStep();
+      }
+      isPlaying = true;
+      playBtn.textContent = "⏸ Pause";
+      playBtn.classList.remove("bg-emerald-500", "hover:bg-emerald-400");
+      playBtn.classList.add("bg-amber-400", "hover:bg-amber-300");
+
+      playTimer = setInterval(() => {
+        if (currentStepIndex < traceSteps.length - 1) {
+          currentStepIndex++;
+          renderCurrentStep();
+        } else {
+          stopPlayback();
+        }
+      }, stepDelayMs);
+    }
+
+    // Parse & Validate User Input
+    function applyUserInputs() {
+      stopPlayback();
+      errorBanner.classList.add("hidden");
+
+      const rawArr = arrInput.value
+        .split(",")
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+
+      if (rawArr.length < 1 || rawArr.length > 6) {
+        errorBanner.textContent = "Please enter between 1 and 6 comma-separated integers for arr (so the DP table stays clear and readable).";
+        errorBanner.classList.remove("hidden");
+        return;
+      }
+
+      const parsedArr = [];
+      for (const token of rawArr) {
+        const num = Number(token);
+        if (!Number.isInteger(num) || num < 1 || num > 10) {
+          errorBanner.textContent = "Each element in arr must be a positive integer between 1 and 10.";
+          errorBanner.classList.remove("hidden");
+          return;
+        }
+        parsedArr.push(num);
+      }
+
+      const parsedK = Number(kInput.value);
+      if (!Number.isInteger(parsedK) || parsedK < 1 || parsedK > 10) {
+        errorBanner.textContent = "Target k must be an integer between 1 and 10.";
+        errorBanner.classList.remove("hidden");
+        return;
+      }
+
+      currentArr = parsedArr;
+      currentK = parsedK;
+      traceSteps = generateTrace(currentArr, currentK);
+      currentStepIndex = 0;
+      renderCurrentStep();
+    }
+
+    // Event Listeners
+    applyBtn.addEventListener("click", applyUserInputs);
+
+    resetBtn.addEventListener("click", () => {
+      stopPlayback();
+      currentStepIndex = 0;
+      renderCurrentStep();
+    });
+
+    prevBtn.addEventListener("click", () => {
+      stopPlayback();
+      if (currentStepIndex > 0) {
+        currentStepIndex--;
+        renderCurrentStep();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      stopPlayback();
+      if (currentStepIndex < traceSteps.length - 1) {
+        currentStepIndex++;
+        renderCurrentStep();
+      }
+    });
+
+    playBtn.addEventListener("click", () => {
+      if (isPlaying) {
+        stopPlayback();
+      } else {
+        startPlayback();
+      }
+    });
+
+    // Invert slider so left = Slow (2.5s) and right = Fast (0.4s)
+    function updateSpeedFromSlider() {
+      const sliderVal = Number(speedSlider.value);
+      stepDelayMs = 2900 - sliderVal; // 400 -> 2500ms (Slow), 2500 -> 400ms (Fast)
+      speedLabel.textContent = `${(stepDelayMs / 1000).toFixed(1)}s`;
+      if (isPlaying) {
+        stopPlayback();
+        startPlayback();
+      }
+    }
+
+    speedSlider.addEventListener("input", updateSpeedFromSlider);
+
+    // Keyboard shortcuts: Left/Right arrows to step, Space to play/pause
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === arrInput || document.activeElement === kInput) return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        nextBtn.click();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevBtn.click();
+      } else if (e.key === " ") {
+        e.preventDefault();
+        playBtn.click();
+      }
+    });
+
+    // Redraw SVG arrows on window resize or horizontal scroll
+    window.addEventListener("resize", () => {
+      if (traceSteps[currentStepIndex]) {
+        drawDependencyArrows(traceSteps[currentStepIndex]);
+      }
+    });
+
+    // Initialize on load
+    renderCodeLines();
+    updateSpeedFromSlider();
+    traceSteps = generateTrace(currentArr, currentK);
+    renderCurrentStep();
+  </script>
+</body>
+</html>

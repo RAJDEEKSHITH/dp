@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Subset Sum Equals K — Recursive Tree & Call Stack Visualizer</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: #111827;
+    --panel-2: #161f33;
+    --border: #263147;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --amber: #f59e0b;
+    --cyan: #06b6d4;
+    --fuchsia: #d946ef;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  label {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  input[type="text"], input[type="number"], select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  input[type="text"] { width: 130px; }
+  input[type="number"] { width: 58px; }
+  button {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover:not(:disabled) {
+    background: #1e293b;
+    border-color: #475569;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: #0284c7;
+    border-color: #0ea5e9;
+    font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { background: #0369a1; }
+
+  .banner {
+    padding: 10px 20px;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+  }
+  .step-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 12px;
+    padding: 12px;
+    flex: 1;
+  }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .legend {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+  .tree-wrap {
+    flex: 1;
+    overflow: auto;
+    min-height: 460px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 10px;
+  }
+  svg { width: 100%; height: auto; min-height: 440px; }
+
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  pre {
+    margin: 0;
+    padding: 10px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+  .code-line {
+    padding: 1px 14px;
+    display: flex;
+    gap: 10px;
+    border-left: 3px solid transparent;
+  }
+  .code-line.active {
+    background: rgba(245, 158, 11, 0.14);
+    border-left-color: var(--amber);
+  }
+  .ln {
+    color: #4b5563;
+    user-select: none;
+    width: 18px;
+    text-align: right;
+  }
+
+  .stack-list {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  .stack-frame {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stack-frame.top {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .arr-strip {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .arr-cell {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .arr-cell.cur {
+    border-color: var(--amber);
+    color: var(--amber);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>fRecursive(idx, target) — Recursion Tree & Call Stack</h1>
+  <div class="controls">
+    <label>arr: <input id="arrInput" type="text" value="2, 3, 5" /></label>
+    <label>target: <input id="targetInput" type="number" min="1" max="15" value="5" /></label>
+    <button id="applyBtn">Apply / Reset</button>
+    <button id="prevBtn">◀ Back</button>
+    <button id="playBtn" class="primary">▶ Play</button>
+    <button id="nextBtn">Step ▶</button>
+    <label>Speed:
+      <select id="speedSelect">
+        <option value="2200">Very Slow (2.2s)</option>
+        <option value="1500" selected>Slow (1.5s)</option>
+        <option value="800">Normal (0.8s)</option>
+        <option value="350">Fast (0.35s)</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<div class="banner">
+  <div id="narration">Click <strong>Play</strong> or <strong>Step ▶</strong> (or use ← / → arrow keys) to trace the recursion tree.</div>
+  <div class="step-badge" id="stepCounter">Step 0 / 0</div>
+</div>
+
+<main>
+  <div class="card">
+    <div class="card-header">
+      <span>Recursion Call Tree</span>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--amber)"></i>Active</span>
+        <span><i class="dot" style="background:var(--cyan)"></i>Pick</span>
+        <span><i class="dot" style="background:var(--fuchsia)"></i>Not Pick</span>
+        <span><i class="dot" style="background:var(--emerald)"></i>True</span>
+        <span><i class="dot" style="background:var(--rose)"></i>False</span>
+      </div>
+    </div>
+    <div class="arr-strip" id="arrStrip"></div>
+    <div class="tree-wrap">
+      <svg id="treeSvg" viewBox="0 0 820 460"></svg>
+    </div>
+  </div>
+
+  <div class="right-col">
+    <div class="card">
+      <div class="card-header"><span>C++ Recursive Solution</span></div>
+      <pre id="codeBlock"></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>Active Call Stack (Top = Current Frame)</span></div>
+      <div class="stack-list" id="stackList"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const CODE_LINES = [
+  "bool fRecursive(int idx, int target, vector<int>& arr) {",
+  "    if (target == 0) return true;",
+  "    if (idx == 0) return (target == arr[0]);",
+  "    bool pick = false;",
+  "    if (arr[idx] <= target) {",
+  "        pick = fRecursive(idx - 1, target - arr[idx], arr);",
+  "    }",
+  "    bool notPick = fRecursive(idx - 1, target, arr);",
+  "    return pick || notPick;",
+  "}"
+];
+
+let arr = [2, 3, 5];
+let initialTarget = 5;
+let steps = [];
+let allNodes = [];
+let allEdges = [];
+let currentStep = 0;
+let timer = null;
+
+function renderCode(activeLine) {
+  const pre = document.getElementById("codeBlock");
+  pre.innerHTML = CODE_LINES.map((text, idx) => {
+    const ln = idx + 1;
+    const cls = ln === activeLine ? "code-line active" : "code-line";
+    const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped}</span></div>`;
+  }).join("");
+}
+
+function buildTrace(inputArr, target) {
+  allNodes = [];
+  allEdges = [];
+  steps = [];
+  let nextId = 0;
+
+  // Snapshot helpers
+  const nodeState = new Map(); // id -> { status: 'hidden'|'active'|'waiting'|'true'|'false', pickVal, notPickVal }
+  const edgeState = new Map(); // edgeKey -> { status: 'hidden'|'active'|'done'|'skipped' }
+  const callStack = [];
+
+  function record(line, activeNodeId, text) {
+    const nodesSnap = {};
+    nodeState.forEach((v, k) => { nodesSnap[k] = { ...v }; });
+    const edgesSnap = {};
+    edgeState.forEach((v, k) => { edgesSnap[k] = { ...v }; });
+    steps.push({
+      line,
+      activeNodeId,
+      text,
+      nodes: nodesSnap,
+      edges: edgesSnap,
+      stack: callStack.map(f => ({ ...f }))
+    });
+  }
+
+  function dfs(idx, rem, parentId, branchType) {
+    const id = nextId++;
+    const node = { id, idx, target: rem, parentId, branchType, x: 0, y: 0, depth: (inputArr.length - 1) - idx };
+    allNodes.push(node);
+
+    if (parentId !== null) {
+      allEdges.push({ from: parentId, to: id, type: branchType, skipped: false });
+    }
+
+    nodeState.set(id, { status: "active", pickVal: "?", notPickVal: "?" });
+    if (parentId !== null) {
+      edgeState.set(`${parentId}->${id}`, { status: "active" });
+    }
+    callStack.unshift({ id, idx, target: rem, pick: "?", notPick: "?" });
+
+    record(1, id, `Enter fRecursive(idx=${idx}, target=${rem}).`);
+
+    // Line 2: if (target == 0) return true;
+    if (rem === 0) {
+      nodeState.set(id, { status: "true", pickVal: "-", notPickVal: "-" });
+      record(2, id, `Base case: target == 0 → return true immediately.`);
+      if (parentId !== null) edgeState.set(`${parentId}->${id}`, { status: "done" });
+      callStack.shift();
+      return true;
+    }
+
+    // Line 3: if (idx == 0) return (target == arr[0]);
+    if (idx === 0) {
+      const ok = rem === inputArr[0];
+      nodeState.set(id, { status: ok ? "true" : "false", pickVal: "-", notPickVal: "-" });
+      record(3, id, `Base case idx == 0: check target (${rem}) == arr[0] (${inputArr[0]}) → return ${ok}.`);
+      if (parentId !== null) edgeState.set(`${parentId}->${id}`, { status: "done" });
+      callStack.shift();
+      return ok;
+    }
+
+    // Line 4-6: pick branch
+    let pick = false;
+    callStack[0].pick = "false";
+    nodeState.get(id).pickVal = "false";
+
+    if (inputArr[idx] <= rem) {
+      record(5, id, `arr[${idx}] (${inputArr[idx]}) <= target (${rem}) is true → explore PICK branch (target becomes ${rem - inputArr[idx]}).`);
+      nodeState.get(id).status = "waiting";
+      pick = dfs(idx - 1, rem - inputArr[idx], id, "pick");
+      nodeState.get(id).status = "active";
+      nodeState.get(id).pickVal = String(pick);
+      callStack[0].pick = String(pick);
+      record(6, id, `Returned to (idx=${idx}, target=${rem}) with pick = ${pick}.`);
+    } else {
+      // Create a small ghost edge/node note for skipped pick
+      const ghostId = nextId++;
+      allNodes.push({ id: ghostId, idx: idx - 1, target: rem - inputArr[idx], parentId: id, branchType: "skipped", x: 0, y: 0, depth: (inputArr.length - 1) - (idx - 1) });
+      allEdges.push({ from: id, to: ghostId, type: "pick", skipped: true });
+      nodeState.set(ghostId, { status: "skipped", pickVal: "-", notPickVal: "-" });
+      edgeState.set(`${id}->${ghostId}`, { status: "skipped" });
+      record(5, id, `arr[${idx}] (${inputArr[idx]}) > target (${rem}) → cannot pick arr[${idx}], pick stays false.`);
+    }
+
+    // Line 8: notPick branch
+    record(8, id, `Explore NOT PICK branch: fRecursive(idx=${idx - 1}, target=${rem}).`);
+    nodeState.get(id).status = "waiting";
+    const notPick = dfs(idx - 1, rem, id, "notPick");
+    nodeState.get(id).status = "active";
+    nodeState.get(id).notPickVal = String(notPick);
+    callStack[0].notPick = String(notPick);
+
+    // Line 9: return pick || notPick
+    const res = pick || notPick;
+    nodeState.get(id).status = res ? "true" : "false";
+    record(9, id, `Combine results at (idx=${idx}, target=${rem}): pick (${pick}) || notPick (${notPick}) → return ${res}.`);
+
+    if (parentId !== null) edgeState.set(`${parentId}->${id}`, { status: "done" });
+    callStack.shift();
+    return res;
+  }
+
+  record(1, null, `Ready to trace subsetSumEqualsKRecursive(n=${inputArr.length}, target=${target}).`);
+  const finalAns = dfs(inputArr.length - 1, target, null, "root");
+  record(9, null, `Finished! Final answer for target = ${target} is ${finalAns}.`);
+
+  layoutTree();
+}
+
+function layoutTree() {
+  // Assign x coordinates via inorder leaf indexing
+  const childrenMap = new Map();
+  allNodes.forEach(n => childrenMap.set(n.id, []));
+  allEdges.forEach(e => childrenMap.get(e.from).push(e.to));
+
+  let leafX = 0;
+  const xStep = 105;
+  const yStep = 95;
+
+  function assignPos(nodeId) {
+    const kids = childrenMap.get(nodeId);
+    const node = allNodes.find(n => n.id === nodeId);
+    node.y = 48 + node.depth * yStep;
+    if (!kids || kids.length === 0) {
+      node.x = 60 + leafX * xStep;
+      leafX++;
+    } else {
+      kids.forEach(assignPos);
+      const firstX = allNodes.find(n => n.id === kids[0]).x;
+      const lastX = allNodes.find(n => n.id === kids[kids.length - 1]).x;
+      node.x = (firstX + lastX) / 2;
+    }
+  }
+
+  if (allNodes.length > 0) assignPos(0);
+}
+
+function renderStep(stepIdx) {
+  const s = steps[stepIdx];
+  document.getElementById("narration").innerHTML = s.text;
+  document.getElementById("stepCounter").textContent = `Step ${stepIdx} / ${steps.length - 1}`;
+  renderCode(s.line);
+
+  // Array strip
+  const activeNode = allNodes.find(n => n.id === s.activeNodeId);
+  const activeIdx = activeNode ? activeNode.idx : -1;
+  document.getElementById("arrStrip").innerHTML =
+    `<span style="color:var(--muted)">arr:</span>` +
+    arr.map((val, i) => `<span class="arr-cell ${i === activeIdx ? "cur" : ""}">[${i}] = ${val}</span>`).join("");
+
+  // Call Stack
+  const stackEl = document.getElementById("stackList");
+  if (s.stack.length === 0) {
+    stackEl.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:6px;">Call stack is empty.</div>`;
+  } else {
+    stackEl.innerHTML = s.stack.map((f, i) => `
+      <div class="stack-frame ${i === 0 ? "top" : ""}">
+        <span>fRecursive(idx=${f.idx}, target=${f.target})</span>
+        <span style="color:var(--muted)">pick:${f.pick} | notPick:${f.notPick}</span>
+      </div>
+    `).join("");
+  }
+
+  // SVG Tree
+  const svg = document.getElementById("treeSvg");
+  const maxX = Math.max(820, ...allNodes.map(n => n.x + 80));
+  const maxY = Math.max(440, ...allNodes.map(n => n.y + 70));
+  svg.setAttribute("viewBox", `0 0 ${maxX} ${maxY}`);
+
+  let html = "";
+
+  // Edges
+  allEdges.forEach(e => {
+    const st = s.edges[`${e.from}->${e.to}`];
+    if (!st) return;
+    const fromN = allNodes.find(n => n.id === e.from);
+    const toN = allNodes.find(n => n.id === e.to);
+    const isPick = e.type === "pick";
+    const color = st.status === "skipped" ? "#4b5563" : (isPick ? "#06b6d4" : "#d946ef");
+    const dash = st.status === "skipped" ? `stroke-dasharray="5,5"` : "";
+    const width = st.status === "active" ? 3 : 1.8;
+    const midX = (fromN.x + toN.x) / 2 + (isPick ? -16 : 16);
+    const midY = (fromN.y + toN.y) / 2;
+    const label = st.status === "skipped" ? "skip" : (isPick ? `pick (${arr[fromN.idx]})` : "notPick");
+
+    html += `<line x1="${fromN.x}" y1="${fromN.y}" x2="${toN.x}" y2="${toN.y}" stroke="${color}" stroke-width="${width}" ${dash} />`;
+    html += `<text x="${midX}" y="${midY}" fill="${color}" font-size="10.5" font-family="monospace" text-anchor="middle">${label}</text>`;
+  });
+
+  // Nodes
+  allNodes.forEach(n => {
+    const st = s.nodes[n.id];
+    if (!st) return;
+
+    if (st.status === "skipped") {
+      html += `
+        <g transform="translate(${n.x},${n.y})">
+          <rect x="-34" y="-15" width="68" height="30" rx="6" fill="#111827" stroke="#4b5563" stroke-dasharray="4,3" />
+          <text y="4" fill="#6b7280" font-size="10.5" font-family="monospace" text-anchor="middle">t=${n.target} &lt; 0</text>
+        </g>`;
+      return;
+    }
+
+    const palette = {
+      active:  { fill: "#291d0a", stroke: "#f59e0b", badge: "ACTIVE" },
+      waiting: { fill: "#172033", stroke: "#64748b", badge: "WAIT" },
+      true:    { fill: "#06281e", stroke: "#10b981", badge: "TRUE" },
+      false:   { fill: "#2c0b14", stroke: "#f43f5e", badge: "FALSE" }
+    }[st.status];
+
+    html += `
+      <g transform="translate(${n.x},${n.y})">
+        <rect x="-44" y="-22" width="88" height="44" rx="8" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="${st.status === "active" ? 2.5 : 1.6}" />
+        <text y="-4" fill="#f3f4f6" font-size="11.5" font-weight="600" font-family="monospace" text-anchor="middle">(${n.idx}, ${n.target})</text>
+        <text y="12" fill="${palette.stroke}" font-size="10" font-weight="700" font-family="monospace" text-anchor="middle">${palette.badge}</text>
+      </g>`;
+  });
+
+  svg.innerHTML = html;
+
+  document.getElementById("prevBtn").disabled = stepIdx === 0;
+  document.getElementById("nextBtn").disabled = stepIdx === steps.length - 1;
+}
+
+function stopPlay() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  document.getElementById("playBtn").textContent = "▶ Play";
+}
+
+function togglePlay() {
+  if (timer) {
+    stopPlay();
+    return;
+  }
+  if (currentStep >= steps.length - 1) currentStep = 0;
+  document.getElementById("playBtn").textContent = "⏸ Pause";
+  const delay = Number(document.getElementById("speedSelect").value);
+  timer = setInterval(() => {
+    if (currentStep < steps.length - 1) {
+      currentStep++;
+      renderStep(currentStep);
+    } else {
+      stopPlay();
+    }
+  }, delay);
+}
+
+function init() {
+  stopPlay();
+  const parsed = document.getElementById("arrInput").value
+    .split(",")
+    .map(s => parseInt(s.trim(), 10))
+    .filter(n => !Number.isNaN(n) && n >= 0)
+    .slice(0, 4); // Keep <= 4 items so the 2^n recursion tree remains readable
+  arr = parsed.length > 0 ? parsed : [2, 3, 5];
+  document.getElementById("arrInput").value = arr.join(", ");
+
+  const t = parseInt(document.getElementById("targetInput").value, 10);
+  initialTarget = (!Number.isNaN(t) && t >= 1 && t <= 15) ? t : 5;
+  document.getElementById("targetInput").value = initialTarget;
+
+  buildTrace(arr, initialTarget);
+  currentStep = 0;
+  renderStep(0);
+}
+
+document.getElementById("applyBtn").addEventListener("click", init);
+document.getElementById("playBtn").addEventListener("click", togglePlay);
+document.getElementById("nextBtn").addEventListener("click", () => {
+  stopPlay();
+  if (currentStep < steps.length - 1) renderStep(++currentStep);
+});
+document.getElementById("prevBtn").addEventListener("click", () => {
+  stopPlay();
+  if (currentStep > 0) renderStep(--currentStep);
+});
+document.getElementById("speedSelect").addEventListener("change", () => {
+  if (timer) { stopPlay(); togglePlay(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") document.getElementById("nextBtn").click();
+  if (e.key === "ArrowLeft") document.getElementById("prevBtn").click();
+  if (e.key === " ") { e.preventDefault(); togglePlay(); }
+});
+
+init();
+</script>
+</body>
+</html>
